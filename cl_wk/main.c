@@ -78,25 +78,39 @@ int determinant(int n, int a[n][n]) {
     return det;
 }
 
+int reverseHelper(int n, int rev) {
+    if (n == 0)
+        return rev;
+
+    return reverseHelper(n / 10, rev * 10 + n % 10);
+}
+
+int reverse(int n) {
+    return reverseHelper(n, 0);
+}
 
 int main(){
-    //Pr 1,2,3 pag 131, 137 pr 1 140 pr 14 , pr 6 pag 134, 
+    //Pr 1,2,3 pag 131, 137 pr 1 140 pr 14 , pr 6 pag 134, pr 10 pag 139
+    int n = 3492;
 
-    int n;
+    printf("n: %d", reverse(n));
 
-    printf("n = ");
-    scanf("%d", &n);
+    /////////////////////////////////////////////
+    // int n;
 
-    if (n < 1 || n > 10)
-        return 1;
+    // printf("n = ");
+    // scanf("%d", &n);
 
-    int a[n][n];
+    // if (n < 1 || n > 10)
+    //     return 1;
 
-    for (int i = 0; i < n; i++)
-        for (int j = 0; j < n; j++)
-            scanf("%d", &a[i][j]);
+    // int a[n][n];
 
-    printf("Determinantul = %d\n", determinant(n, a));
+    // for (int i = 0; i < n; i++)
+    //     for (int j = 0; j < n; j++)
+    //         scanf("%d", &a[i][j]);
+
+    // printf("Determinantul = %d\n", determinant(n, a));
 
     /////////////////////////////////////////////
 
