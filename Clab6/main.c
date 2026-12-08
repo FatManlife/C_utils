@@ -1,3 +1,7 @@
+#include <ctype.h>
+#include <errno.h>
+#include <limits.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -37,44 +41,72 @@ void checkString(char **s) {
     strcpy(*s, temp);
 }
 
-void checkInt(int *c) {
-    int f, ch;
+static int parseInt(const char *input, int *number) {
+    char *end;
+    errno = 0;
+    long value = strtol(input, &end, 10);
 
-    do {
-        f = scanf("%d", c);
+    if (end == input || errno != 0 || value < INT_MIN || value > INT_MAX)
+        return 0;
 
-        if (f == EOF)
-            exit(0);
+    while (isspace((unsigned char)*end))
+        end++;
+    if (*end != '\0')
+        return 0;
 
-        if (f != 1) {
-            printf("Invalid input! Enter an integer.\n");
-
-            while ((ch = getchar()) != '\n' && ch != EOF);
-        }
-
-    } while (f != 1);
+    *number = (int)value;
+    return 1;
 }
 
-void dynamicMem(struct Farmacie **f, int *n){
-    system("clear");
+void checkInt(int *c) {
+    char input[256];
 
-    printf("Intrdou Nr de farmacii: ");
-    
-    checkInt(n);
+    while (fgets(input, sizeof input, stdin) != NULL) {
+        if (strchr(input, '\n') == NULL && !feof(stdin)) {
+            int ch;
+            while ((ch = getchar()) != '\n' && ch != EOF)
+                continue;
+        } else if (parseInt(input, c)) {
+            return;
+        }
 
-    *f = malloc(*n * sizeof **f);
-
-    if (*f == NULL){
-        perror("malloc");
-        exit(EXIT_FAILURE);
+        printf("Introduceti un numar intreg: ");
     }
+
+    exit(feof(stdin) ? EXIT_SUCCESS : EXIT_FAILURE);
+}
+
+void freeTable(struct Farmacie **f, int *n);
+
+int dynamicMem(struct Farmacie **f, int *n) {
+    int count;
+
+    printf("Numarul de farmacii: ");
+    checkInt(&count);
+
+    if (count <= 0 || (uintmax_t)count > SIZE_MAX / sizeof **f) {
+        puts("Numarul de farmacii trebuie sa fie pozitiv si sa incapa in memorie.");
+        return 0;
+    }
+
+    struct Farmacie *table = calloc((size_t)count, sizeof *table);
+    if (table == NULL) {
+        perror("calloc");
+        return 0;
+    }
+
+    if (*f != NULL)
+        freeTable(f, n);
+
+    *f = table;
+    *n = count;
+    puts("Memorie alocata. Alegeti 2 pentru a introduce datele.");
+    return 1;
 }
 
 void enterElements(struct Farmacie *f, int n) {
-    system("clear");
-
     if (f == NULL || n <= 0) {
-        printf("Memory is not allocated!\n");
+        printf("Memoria nu este alocata!\n");
         return;
     }
 
@@ -82,12 +114,15 @@ void enterElements(struct Farmacie *f, int n) {
         printf("\nFarmacia nr. %d\n", i + 1);
 
         printf("Denumire: ");
+        free(f[i].denumire);
         checkString(&f[i].denumire);
 
         printf("Adresa: ");
+        free(f[i].adresa);
         checkString(&f[i].adresa);
 
         printf("Telefonul: ");
+        free(f[i].telefonul);
         checkString(&f[i].telefonul);
 
         printf("Ore: ");
@@ -99,10 +134,8 @@ void enterElements(struct Farmacie *f, int n) {
 }
 
 void searchElement(struct Farmacie *f, int n) {
-    system("clear");
-
     if (f == NULL || n <= 0) {
-        printf("No elements available!\n");
+        printf("Nu exista farmacii in tabel.\n");
         return;
     }
 
@@ -117,6 +150,7 @@ void searchElement(struct Farmacie *f, int n) {
     printf("5. Volum\n");
 
     do {
+        printf("Alege campul: ");
         checkInt(&c);
 
         if (c < 1 || c > 5)
@@ -175,10 +209,8 @@ void searchElement(struct Farmacie *f, int n) {
 }
 
 void sortTable(struct Farmacie *f, int n) {
-    system("clear");
-
     if (f == NULL || n <= 0) {
-        printf("No elements available!\n");
+        printf("Nu exista farmacii in tabel.\n");
         return;
     }
 
@@ -193,6 +225,7 @@ void sortTable(struct Farmacie *f, int n) {
     printf("5. Volum\n");
 
     do {
+        printf("Alege campul: ");
         checkInt(&c);
 
         if (c < 1 || c > 5)
@@ -242,10 +275,8 @@ void sortTable(struct Farmacie *f, int n) {
 }
 
 void redact(struct Farmacie *f, int n) {
-    system("clear");
-
     if (f == NULL || n <= 0) {
-        printf("No elements available!\n");
+        printf("Nu exista farmacii in tabel.\n");
         return;
     }
 
@@ -276,6 +307,7 @@ void redact(struct Farmacie *f, int n) {
         printf("4. Modifica orele\n");
         printf("5. Modifica volumul\n");
         printf("0. Revenire la meniul principal\n");
+        printf("Alege optiunea: ");
 
         checkInt(&c);
 
@@ -321,7 +353,10 @@ void redact(struct Farmacie *f, int n) {
 }
 
 void addNewElementEnd(struct Farmacie **f, int *n) {
-    system("clear");
+    if (*n == INT_MAX || (uintmax_t)*n >= SIZE_MAX / sizeof **f) {
+        puts("Tabelul a atins dimensiunea maxima.");
+        return;
+    }
 
     struct Farmacie *temp;
 
@@ -355,10 +390,8 @@ void addNewElementEnd(struct Farmacie **f, int *n) {
 }
 
 void removeElement(struct Farmacie **f, int *n) {
-    system("clear");
-
     if (*f == NULL || *n <= 0) {
-        printf("No elements available!\n");
+        printf("Nu exista farmacii in tabel.\n");
         return;
     }
 
@@ -408,7 +441,10 @@ void removeElement(struct Farmacie **f, int *n) {
 }
 
 void insertElement(struct Farmacie **f, int *n) {
-    system("clear");
+    if (*n == INT_MAX || (uintmax_t)*n >= SIZE_MAX / sizeof **f) {
+        puts("Tabelul a atins dimensiunea maxima.");
+        return;
+    }
 
     int index;
     struct Farmacie *temp;
@@ -464,8 +500,6 @@ void insertElement(struct Farmacie **f, int *n) {
 }
 
 void displayTable(struct Farmacie *f, int n) {
-    system("clear");
-
     if (f == NULL || n <= 0) {
         printf("Tabloul este gol!\n");
         return;
@@ -485,62 +519,177 @@ void displayTable(struct Farmacie *f, int n) {
     }
 }
 
-void freeTable(struct Farmacie **f, int *n) {
-    system("clear");
+static void destroyTable(struct Farmacie *table, int count) {
+    for (int i = 0; i < count; i++) {
+        free(table[i].denumire);
+        free(table[i].adresa);
+        free(table[i].telefonul);
+    }
+    free(table);
+}
 
+void freeTable(struct Farmacie **f, int *n) {
     if (*f == NULL) {
-        printf("Memoria nu este alocata!\n");
+        puts("Memoria nu este alocata!");
         return;
     }
 
-    for (int i = 0; i < *n; i++) {
-        free((*f)[i].denumire);
-        free((*f)[i].adresa);
-        free((*f)[i].telefonul);
-    }
-
-    free(*f);
-
+    destroyTable(*f, *n);
     *f = NULL;
     *n = 0;
-
-    printf("Memoria a fost eliberata cu succes!\n");
+    puts("Memoria a fost eliberata cu succes!");
 }
 
-int main(){
-    int c,n;
-    struct Farmacie *farmacii;
+static FILE *openTableFile(const char *mode) {
+    char *path;
+    printf("Calea fisierului: ");
+    checkString(&path);
 
-    while(1){
-        system("clear");
+    FILE *file = fopen(path, mode);
+    if (file == NULL)
+        perror(path);
+    free(path);
+    return file;
+}
 
-        printf( "1. Alocarea dinamică a memoriei pentru tabloul de structuri\n"\
-                "2. Introducerea elementelor tabloului de la tastatură.\n"\
-                "3. Căutarea elementului tabloului\n"\
-                "4. Sortarea tabloului\n"\
-                "5. Redactarea elementului tabloului\n"\
-                "6. Adăugarea unui element nou la sfârşit.\n"\
-                "7. Eliminarea elementului indicat din tablou\n"\
-                "8. Inserarea unui element nou.\n"\
-                "9. Salvarea elementelor tabloului în fişier.\n"\
-                "10. Citirea elementelor tabloului din fişier.\n"\
-                "11. Extragerea elementelor tabloului la ecran\n"\
-                "12. Eliberarea memoriei alocate pentru tablou\n"\
-                "0. Ieșire din program\n\n"\
-        );
+static void saveTable(const struct Farmacie *table, int count) {
+    FILE *file = openTableFile("wb");
+    if (file == NULL)
+        return;
 
-        printf("Alege optiunea: ");
+    // Format: record count, followed by five lines per pharmacy.
+    int ok = fprintf(file, "%d\n", count) >= 0;
+    for (int i = 0; ok && i < count; i++) {
+        ok = fprintf(file, "%s\n%s\n%s\n%d\n%d\n",
+                     table[i].denumire, table[i].adresa, table[i].telefonul,
+                     table[i].ore, table[i].volum) >= 0;
+    }
+    if (fclose(file) != 0)
+        ok = 0;
 
+    puts(ok ? "Tabelul a fost salvat." : "Eroare la scrierea fisierului.");
+}
+
+static int readFileLine(FILE *file, char line[257]) {
+    if (fgets(line, 257, file) == NULL)
+        return 0;
+    char *newline = strchr(line, '\n');
+    if (newline == NULL)
+        return 0;
+    *newline = '\0';
+    return 1;
+}
+
+static char *readFileString(FILE *file) {
+    char line[257];
+    if (!readFileLine(file, line) || line[0] == '\0')
+        return NULL;
+
+    char *value = malloc(strlen(line) + 1);
+    if (value != NULL)
+        strcpy(value, line);
+    return value;
+}
+
+static int readPharmacy(FILE *file, struct Farmacie *pharmacy) {
+    char line[257];
+    return (pharmacy->denumire = readFileString(file)) != NULL &&
+           (pharmacy->adresa = readFileString(file)) != NULL &&
+           (pharmacy->telefonul = readFileString(file)) != NULL &&
+           readFileLine(file, line) && parseInt(line, &pharmacy->ore) &&
+           readFileLine(file, line) && parseInt(line, &pharmacy->volum);
+}
+
+static int loadTable(struct Farmacie **table, int *count) {
+    FILE *file = openTableFile("rb");
+    if (file == NULL)
+        return 0;
+
+    char line[257];
+    int size;
+    if (!readFileLine(file, line) || !parseInt(line, &size) || size < 0 ||
+        (uintmax_t)size > SIZE_MAX / sizeof **table) {
+        fclose(file);
+        puts("Numar invalid de farmacii in fisier.");
+        return 0;
+    }
+
+    struct Farmacie *loaded = size > 0 ? calloc((size_t)size, sizeof *loaded) : NULL;
+    if (size > 0 && loaded == NULL) {
+        perror("calloc");
+        fclose(file);
+        return 0;
+    }
+
+    int read = 0;
+    while (read < size) {
+        if (!readPharmacy(file, &loaded[read]))
+            break;
+        read++;
+    }
+    int ok = read == size && fgetc(file) == EOF && !ferror(file);
+    fclose(file);
+
+    if (!ok) {
+        destroyTable(loaded, read < size ? read + 1 : read);
+        puts("Fisier invalid, incomplet sau imposibil de citit.");
+        return 0;
+    }
+
+    destroyTable(*table, *count);
+    *table = loaded;
+    *count = size;
+    printf("Farmacii incarcate: %d\n", size);
+    return 1;
+}
+
+int main(void) {
+    int c;
+    int n = 0;
+    int needsInput = 0;
+    struct Farmacie *farmacii = NULL;
+
+    while (1) {
+        puts("\n=== Registrul farmaciilor ===");
+        if (needsInput)
+            printf("Locuri alocate: %d (introduceti datele cu optiunea 2)\n", n);
+        else
+            printf("Farmacii inregistrate: %d\n", n);
+
+        puts("\n 1. Aloca memorie pentru un tabel nou"
+             "\n 2. Introdu datele farmaciilor"
+             "\n 3. Cauta farmacii"
+             "\n 4. Sorteaza tabelul"
+             "\n 5. Editeaza o farmacie"
+             "\n 6. Adauga o farmacie la sfarsit"
+             "\n 7. Sterge o farmacie"
+             "\n 8. Insereaza o farmacie la o pozitie"
+             "\n 9. Salveaza in fisier"
+             "\n10. Citeste din fisier"
+             "\n11. Afiseaza tabelul"
+             "\n12. Elibereaza memoria"
+             "\n 0. Iesire");
+
+        printf("\nAlege optiunea: ");
         checkInt(&c);
 
-        switch(c){
+        if (needsInput && ((c >= 3 && c <= 9) || c == 11)) {
+            puts("Introduceti mai intai datele cu optiunea 2.");
+            continue;
+        }
+
+        switch (c) {
             case 0:
-                exit(0);
+                if (farmacii != NULL)
+                    freeTable(&farmacii, &n);
+                return EXIT_SUCCESS;
             case 1:
-                dynamicMem(&farmacii, &n);
+                if (dynamicMem(&farmacii, &n))
+                    needsInput = 1;
                 break;
             case 2:
                 enterElements(farmacii, n);
+                needsInput = 0;
                 break;
             case 3:
                 searchElement(farmacii, n);
@@ -561,17 +710,21 @@ int main(){
                 insertElement(&farmacii, &n);
                 break;
             case 9:
+                saveTable(farmacii, n);
                 break;
             case 10:
+                if (loadTable(&farmacii, &n))
+                    needsInput = 0;
                 break;
             case 11:
                 displayTable(farmacii, n);
                 break;
             case 12:
                 freeTable(&farmacii, &n);
+                needsInput = 0;
                 break;
             default:
-                printf("\nInput must be a number between 1-12");
+                puts("Alegeti o optiune intre 0 si 12.");
         }
     }
 }
